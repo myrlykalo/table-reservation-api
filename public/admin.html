@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Панель сотрудника — РезервЗала</title>
+  <link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="/">
+        <span class="brand-title">РезервЗала</span>
+        <span class="brand-sub">Сервис резервирования столиков · 12:00–23:00 МСК</span>
+      </a>
+      <nav class="main-nav" aria-label="Основная навигация">
+        <a class="nav-link" href="/">Бронирование</a>
+        <a class="nav-link" href="/manage">Моя бронь</a>
+        <a class="nav-link" href="/admin" aria-current="page">Панель сотрудника</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="page-head">
+      <h1>Панель сотрудника зала</h1>
+      <p>Просмотр дневного журнала бронирований с учётом отмен и управление составом столиков ресторана.</p>
+    </section>
+
+    <section class="card" aria-labelledby="auth-title">
+      <h2 id="auth-title">Авторизация сотрудника</h2>
+      <form id="admin-auth-form" class="inline-row">
+        <div class="field">
+          <label for="admin-key">Служебный ключ (X-Admin-Key)</label>
+          <input id="admin-key" class="mono" type="password" required placeholder="Значение переменной BOOKING_ADMIN_KEY">
+        </div>
+        <button type="submit" class="btn-primary">Открыть журнал</button>
+      </form>
+      <div id="admin-auth-alert" class="alert hidden" role="status"></div>
+    </section>
+
+    <div id="admin-panel" class="hidden" style="margin-top: 20px;">
+      <section class="stats-row" aria-label="Сводка дня">
+        <div class="stat-box">
+          <div class="stat-label">Столиков в зале</div>
+          <div id="stat-tables" class="stat-value">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Всего записей за дату</div>
+          <div id="stat-total" class="stat-value">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Подтверждено</div>
+          <div id="stat-confirmed" class="stat-value">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Отменено</div>
+          <div id="stat-cancelled" class="stat-value">0</div>
+        </div>
+      </section>
+
+      <div class="grid-admin">
+        <section class="card" aria-labelledby="journal-title">
+          <h2 id="journal-title">Журнал бронирований за дату</h2>
+          <div class="inline-row">
+            <div class="field">
+              <label for="journal-day">Дата начала визита (МСК)</label>
+              <input id="journal-day" type="date">
+            </div>
+            <button id="refresh-journal" type="button" class="btn-secondary">Обновить</button>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Интервал</th>
+                  <th>Столик</th>
+                  <th>Гостей</th>
+                  <th>Гость</th>
+                  <th>Телефон</th>
+                  <th>Статус</th>
+                </tr>
+              </thead>
+              <tbody id="journal-body"></tbody>
+            </table>
+          </div>
+          <div id="journal-empty" class="alert hidden">На выбранную дату записей нет.</div>
+        </section>
+
+        <section class="card" aria-labelledby="hall-title">
+          <h2 id="hall-title">Столики зала</h2>
+          <div id="tables-list" class="table-chips"></div>
+
+          <h3>Добавить столик</h3>
+          <form id="add-table-form">
+            <div class="form-grid">
+              <div class="field">
+                <label for="table-label">Обозначение</label>
+                <input id="table-label" type="text" maxlength="12" required placeholder="W01">
+              </div>
+              <div class="field">
+                <label for="table-capacity">Вместимость</label>
+                <select id="table-capacity"></select>
+              </div>
+            </div>
+            <div class="actions">
+              <button type="submit" class="btn-primary">Добавить столик</button>
+            </div>
+          </form>
+          <div id="add-table-alert" class="alert hidden" role="status"></div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    Учебный сервис резервирования столиков · РТУ МИРЭА · PHP 8 + SQLite
+  </footer>
+
+  <script src="/assets/api.js"></script>
+  <script src="/assets/admin.js"></script>
+</body>
+</html>

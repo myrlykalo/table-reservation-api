@@ -1,32 +1,67 @@
 # Серверная часть сервиса резервирования столиков
 
-API для одного ресторана. Гость может подобрать столик, оформить бронь, перенести или отменить визит. Сотруднику доступен журнал бронирований за день. Стек проекта — Python, FastAPI и SQLite.
+Веб-приложение одного ресторана на PHP 8, SQLite (PDO) и HTML5/CSS3/JS в архитектуре Clean Architecture. Гость проверяет наличие мест, оформляет бронь, переносит или отменяет визит через веб-интерфейс или HTTP API. Сотрудник просматривает дневной журнал бронирований и добавляет столики в зал.
 
-## Запуск с нуля
+## Требования
 
-Для Windows нужны Git, Python 3.13 с командой `py` и PowerShell. При первой установке зависимостей нужен доступ к PyPI. В папке, где будет храниться проект, выполните:
+- PHP 8.2 или новее с включённым расширением `pdo_sqlite` (проверено на PHP 8.4.28 и SQLite 3.54.1)
+- Git и PowerShell (Windows) либо стандартная оболочка Linux/macOS
+- Опционально: Docker Compose для запуска в контейнере без локальной установки PHP
+
+## Запуск с нуля (Windows PowerShell)
 
 ```powershell
 git clone https://github.com/myrlykalo/table-reservation-api.git
 cd table-reservation-api
-py -3.13 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
 $env:BOOKING_ADMIN_KEY = [guid]::NewGuid().ToString()
-.\.venv\Scripts\python.exe -m uvicorn reservation.api:app --host 127.0.0.1 --port 8000
+php -S 127.0.0.1:8000 -t public public/router.php
 ```
 
-При первом запуске сервер создаёт файл `.data/restaurant.sqlite3` и шесть столиков. По умолчанию ресторан работает с 12:00 до 23:00 по Москве. Схема запросов и примеры доступны в [документации API](http://127.0.0.1:8000/docs).
+Если в новой установке Windows-сборки PHP расширение SQLite ещё не включено в `php.ini`, используйте явный флаг:
 
-## Проверка
+```powershell
+php -d extension_dir=ext -d extension=pdo_sqlite -S 127.0.0.1:8000 -t public public/router.php
+```
 
-Во втором окне PowerShell из папки `table-reservation-api`:
+При первом обращении сервер создаёт файл `.data/restaurant.sqlite3`, таблицы схемы и шесть исходных столиков (`T01`–`T06` вместимостью 2, 2, 4, 4, 6 и 8 мест).
+
+После запуска откройте в браузере:
+- `http://127.0.0.1:8000/` — подбор столика и оформление брони
+- `http://127.0.0.1:8000/manage` — просмотр, перенос и отмена брони по ключу
+- `http://127.0.0.1:8000/admin` — панель сотрудника (вход по `BOOKING_ADMIN_KEY`)
+
+Запуск через Docker:
+
+```powershell
+docker compose up --build
+```
+
+## Проверка и автотесты
+
+Во втором окне терминала из папки `table-reservation-api`:
 
 ```powershell
 Invoke-RestMethod http://127.0.0.1:8000/health
-.\.venv\Scripts\python.exe demo.py
-.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+php demo.php
+php tests/run_tests.php
 ```
 
-`/health` возвращает статус `ok`. На свежей базе пример бронирует столик T06 на завтра в 19:00, повторяет заявку с тем же ключом, переносит визит на 19:15 и отменяет его. В конце столик снова появляется в поиске. Автотесты работают с отдельными временными базами. Чтобы остановить сервер, нажмите Ctrl+C в первом окне.
+- `/health` возвращает `{"status":"ok"}`.
+- `demo.php` на свежей базе бронирует `T06` на завтра в 19:00 МСК, повторяет исходную заявку с тем же UUIDv4-ключом, переносит визит на 19:15, при заданном `BOOKING_ADMIN_KEY` читает журнал и отменяет бронь с проверкой освобождения столика.
+- `tests/run_tests.php` выполняет 20 автоматических тестов в изолированных временных базах SQLite, включая проверку 8 одновременных процессов на один столик и 4 параллельных повторов одной заявки.
 
-Если порт 8000 занят, замените в команде Uvicorn `--port 8000` на `--port 8010`. Тогда адрес проверки — `http://127.0.0.1:8010/health`, документация — `http://127.0.0.1:8010/docs`, а демонстрация запускается командой `.\.venv\Scripts\python.exe demo.py --port 8010`.
+Если порт 8000 занят, укажите другой порт (например, `8010`):
+
+```powershell
+php -S 127.0.0.1:8010 -t public public/router.php
+php demo.php --port 8010
+```
+
+## Структура проекта
+
+- `src/Domain/` — модель визита (`Visit`), сущности (`Table`, `Reservation`), часы и доменные исключения
+- `src/Application/` — порты (`BookingStore`, `BookingSession`) и сценарии (`BookingService`)
+- `src/Infrastructure/` — схема БД (`schema.sql`) и адаптеры SQLite (`SQLiteStore`, `SQLiteSession`)
+- `src/Presentation/` — HTTP-контроллер (`ApiController`), валидатор (`Validator`) и фабрика (`AppFactory`)
+- `public/` — точка входа (`router.php`) и клиентские страницы HTML5/CSS3/JS (`index.html`, `manage.html`, `admin.html`, `assets/`)
+- `tests/` — набор автотестов (`run_tests.php`, `concurrency_worker.php`)

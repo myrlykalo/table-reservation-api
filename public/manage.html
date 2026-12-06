@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Моя бронь — РезервЗала</title>
+  <link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="/">
+        <span class="brand-title">РезервЗала</span>
+        <span class="brand-sub">Сервис резервирования столиков · 12:00–23:00 МСК</span>
+      </a>
+      <nav class="main-nav" aria-label="Основная навигация">
+        <a class="nav-link" href="/">Бронирование</a>
+        <a class="nav-link" href="/manage" aria-current="page">Моя бронь</a>
+        <a class="nav-link" href="/admin">Панель сотрудника</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="page-head">
+      <h1>Управление бронированием</h1>
+      <p>Просмотрите карточку визита, перенесите время или отмените бронь по её идентификатору и личному гостевому ключу.</p>
+    </section>
+
+    <section class="card" aria-labelledby="lookup-title">
+      <h2 id="lookup-title">Доступ к бронированию</h2>
+      <form id="lookup-form">
+        <div class="form-grid">
+          <div class="field">
+            <label for="booking-id">Идентификатор брони (UUID)</label>
+            <input id="booking-id" class="mono" type="text" required placeholder="00000000-0000-4000-8000-000000000000">
+          </div>
+          <div class="field">
+            <label for="guest-key">Гостевой ключ (UUIDv4)</label>
+            <input id="guest-key" class="mono" type="text" required placeholder="Секретный ключ из подтверждения">
+          </div>
+        </div>
+        <div class="actions">
+          <button type="submit" class="btn-primary">Открыть бронь</button>
+          <a class="btn-link btn-secondary" href="/">Новое бронирование</a>
+        </div>
+      </form>
+      <div id="lookup-alert" class="alert hidden" role="status"></div>
+    </section>
+
+    <section id="manage-section" class="card hidden" aria-labelledby="details-title">
+      <h2 id="details-title">Карточка визита</h2>
+      <dl id="booking-summary" class="kv-list"></dl>
+
+      <h3>Перенос визита или изменение размера группы</h3>
+      <form id="move-form">
+        <div class="form-grid">
+          <div class="field">
+            <label for="move-date">Новая дата</label>
+            <input id="move-date" type="date" required>
+          </div>
+          <div class="field">
+            <label for="move-time">Новое время начала (МСК)</label>
+            <select id="move-time"></select>
+          </div>
+          <div class="field">
+            <label for="move-duration">Длительность</label>
+            <select id="move-duration"></select>
+          </div>
+          <div class="field">
+            <label for="move-party">Число гостей</label>
+            <select id="move-party"></select>
+          </div>
+        </div>
+        <p class="hint">При конфликте на новое время перенос отклоняется, а прежний столик и интервал остаются за вами.</p>
+        <div class="actions">
+          <button id="move-btn" type="submit" class="btn-primary">Сохранить перенос</button>
+          <button id="cancel-btn" type="button" class="btn-danger">Отменить бронь</button>
+        </div>
+      </form>
+      <div id="action-alert" class="alert hidden" role="status"></div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    Учебный сервис резервирования столиков · РТУ МИРЭА · PHP 8 + SQLite
+  </footer>
+
+  <script src="/assets/api.js"></script>
+  <script src="/assets/manage.js"></script>
+</body>
+</html>

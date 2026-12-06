@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Бронирование столиков — РезервЗала</title>
+  <link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="/">
+        <span class="brand-title">РезервЗала</span>
+        <span class="brand-sub">Сервис резервирования столиков · 12:00–23:00 МСК</span>
+      </a>
+      <nav class="main-nav" aria-label="Основная навигация">
+        <a class="nav-link" href="/" aria-current="page">Бронирование</a>
+        <a class="nav-link" href="/manage">Моя бронь</a>
+        <a class="nav-link" href="/admin">Панель сотрудника</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="page-head">
+      <h1>Онлайн-бронирование столика</h1>
+      <p>Проверьте наличие мест на выбранный период и оформите визит. Сервер закрепляет наименьший подходящий столик в одной транзакции.</p>
+      <div class="rules-bar">
+        <span><strong>Режим работы:</strong> 12:00–23:00 МСК</span>
+        <span><strong>Шаг сетки:</strong> 15 минут</span>
+        <span><strong>Длительность:</strong> 30–180 минут</span>
+        <span><strong>Группа:</strong> 1–8 гостей</span>
+      </div>
+    </section>
+
+    <div class="grid-2">
+      <section class="card" aria-labelledby="search-title">
+        <h2 id="search-title">1. Параметры визита</h2>
+        <div class="form-grid">
+          <div class="field">
+            <label for="visit-date">Дата визита</label>
+            <input id="visit-date" type="date" required>
+          </div>
+          <div class="field">
+            <label for="visit-time">Время начала (МСК)</label>
+            <select id="visit-time"></select>
+          </div>
+          <div class="field">
+            <label for="visit-duration">Длительность</label>
+            <select id="visit-duration"></select>
+          </div>
+          <div class="field">
+            <label for="visit-party">Число гостей</label>
+            <select id="visit-party"></select>
+          </div>
+        </div>
+        <div class="actions">
+          <button id="check-btn" type="button" class="btn-secondary">Проверить свободные столики</button>
+        </div>
+        <div id="availability-result" aria-live="polite"></div>
+      </section>
+
+      <section class="card" aria-labelledby="book-title">
+        <h2 id="book-title">2. Данные гостя и подтверждение</h2>
+        <form id="booking-form">
+          <div class="form-grid">
+            <div class="field full">
+              <label for="guest-name">Имя гостя</label>
+              <input id="guest-name" type="text" maxlength="60" required placeholder="Например, Алексей Смирнов">
+            </div>
+            <div class="field full">
+              <label for="guest-phone">Телефон (необязательно)</label>
+              <input id="guest-phone" type="tel" placeholder="+79991234567">
+              <p class="hint">Международный формат. Гостевой ключ UUIDv4 создаётся автоматически для защиты от дублей.</p>
+            </div>
+          </div>
+          <div class="actions">
+            <button type="submit" class="btn-primary">Подтвердить бронирование</button>
+          </div>
+        </form>
+        <div id="booking-alert" class="alert hidden" role="status"></div>
+
+        <div id="receipt-card" class="hidden">
+          <h3>Подтверждённая бронь</h3>
+          <dl id="receipt-details" class="kv-list"></dl>
+          <div class="actions">
+            <a id="open-manage-link" class="btn-link btn-secondary" href="/manage">Перейти к управлению бронью</a>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    Учебный сервис резервирования столиков · РТУ МИРЭА · PHP 8 + SQLite
+  </footer>
+
+  <script src="/assets/api.js"></script>
+  <script src="/assets/booking.js"></script>
+</body>
+</html>

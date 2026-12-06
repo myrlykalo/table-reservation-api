@@ -1,0 +1,13 @@
+services:
+  app:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      BOOKING_ADMIN_KEY: "${BOOKING_ADMIN_KEY:-staff-demo-key}"
+      BOOKING_DB: "/app/.data/restaurant.sqlite3"
+    volumes:
+      - booking_data:/app/.data
+
+volumes:
+  booking_data:
