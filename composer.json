@@ -1,0 +1,21 @@
+{
+  "name": "arifov/table-reservation-api",
+  "description": "Серверная часть и веб-клиент сервиса резервирования столиков одного ресторана",
+  "type": "project",
+  "require": {
+    "php": ">=8.2",
+    "ext-pdo": "*",
+    "ext-pdo_sqlite": "*",
+    "ext-json": "*"
+  },
+  "autoload": {
+    "psr-4": {
+      "App\\": "src/"
+    }
+  },
+  "scripts": {
+    "start": "php -S 127.0.0.1:8000 -t public public/router.php",
+    "test": "php tests/run_tests.php",
+    "demo": "php demo.php"
+  }
+}
