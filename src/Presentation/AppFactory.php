@@ -31,7 +31,6 @@ final class AppFactory
         }
 
         $store = new SQLiteStore($resolvedPath, $timeoutMs);
-        $store->initialize();
         $service = new BookingService($store, $clock);
 
         return new ApiController($service, $resolvedAdmin);

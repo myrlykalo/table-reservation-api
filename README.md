@@ -4,7 +4,7 @@
 
 ## Требования
 
-- PHP 8.2 или новее с включённым расширением `pdo_sqlite` (проверено на PHP 8.4.28 и SQLite 3.54.1)
+- PHP 8.3 или новее с включёнными расширениями `pdo_sqlite` и `mbstring` (проверено на PHP 8.4.28 и SQLite 3.54.1)
 - Git и PowerShell (Windows) либо стандартная оболочка Linux/macOS
 - Опционально: Docker Compose для запуска в контейнере без локальной установки PHP
 
@@ -17,10 +17,10 @@ $env:BOOKING_ADMIN_KEY = [guid]::NewGuid().ToString()
 php -S 127.0.0.1:8000 -t public public/router.php
 ```
 
-Если в новой установке Windows-сборки PHP расширение SQLite ещё не включено в `php.ini`, используйте явный флаг:
+Если в новой установке Windows-сборки PHP расширения SQLite и `mbstring` ещё не включены в `php.ini`, используйте явные флаги:
 
 ```powershell
-php -d extension_dir=ext -d extension=pdo_sqlite -S 127.0.0.1:8000 -t public public/router.php
+php -d extension_dir=ext -d extension=pdo_sqlite -d extension=mbstring -S 127.0.0.1:8000 -t public public/router.php
 ```
 
 При первом обращении сервер создаёт файл `.data/restaurant.sqlite3`, таблицы схемы и шесть исходных столиков (`T01`–`T06` вместимостью 2, 2, 4, 4, 6 и 8 мест).

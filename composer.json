@@ -3,9 +3,10 @@
   "description": "Серверная часть и веб-клиент сервиса резервирования столиков одного ресторана",
   "type": "project",
   "require": {
-    "php": ">=8.2",
+    "php": ">=8.3",
     "ext-pdo": "*",
     "ext-pdo_sqlite": "*",
+    "ext-mbstring": "*",
     "ext-json": "*"
   },
   "autoload": {

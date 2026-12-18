@@ -24,6 +24,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // Keep the same client UUIDv4 for identical form payloads so retries are idempotent.
   let pendingSignature = '';
   let pendingKey = '';
+  let availabilityRequestSeq = 0;
 
   function currentVisitPayload() {
     return {
@@ -34,6 +35,11 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   async function checkAvailability() {
+    const requestId = ++availabilityRequestSeq;
+    if (!dateInput.value) {
+      availabilityBox.innerHTML = '<div class="alert">Укажите дату визита, чтобы проверить свободные столики.</div>';
+      return;
+    }
     const visit = currentVisitPayload();
     const qs = new URLSearchParams({
       start_at: visit.start_at,
@@ -42,6 +48,9 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     availabilityBox.innerHTML = '<div class="alert">Проверка свободных столиков…</div>';
     const res = await apiFetch('GET', `/api/availability?${qs.toString()}`);
+    if (requestId !== availabilityRequestSeq) {
+      return;
+    }
     if (!res.ok) {
       availabilityBox.innerHTML = `<div class="alert error">${escapeHtml(res.data.detail || 'Ошибка проверки.')}</div>`;
       return;
@@ -62,6 +71,12 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   checkBtn.addEventListener('click', checkAvailability);
+  for (const control of [dateInput, timeSelect, durationSelect, partySelect]) {
+    control.addEventListener('change', () => {
+      hideAlert(bookingAlert);
+      checkAvailability();
+    });
+  }
 
   bookingForm.addEventListener('submit', async (event) => {
     event.preventDefault();

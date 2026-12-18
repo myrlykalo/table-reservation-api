@@ -23,7 +23,8 @@ final class ApiController
     public function handle(HttpRequest $request): HttpResponse
     {
         $response = $this->dispatch($request);
-        if (str_starts_with($request->path, '/api/')) {
+        $normalizedPath = rtrim($request->path, '/') ?: '/';
+        if ($normalizedPath === '/health' || str_starts_with($normalizedPath, '/api/')) {
             $response = $response->withHeader('Cache-Control', 'no-store');
         }
         return $response;

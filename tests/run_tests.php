@@ -274,13 +274,35 @@ final class TestRunner
 
     public function test_failed_move_preserves_original_slots(): void
     {
-        $loc = $this->post()->headers['Location'];
+        $created = $this->post();
+        $this->assertEqual($created->status, 201);
+        $loc = $created->headers['Location'];
+        $beforeBooking = $created->body;
+        $reservationId = $beforeBooking['id'];
+
+        $pdo = (new SQLiteStore($this->dbPath))->connect();
+        $slotQuery = $pdo->prepare(
+            'SELECT table_id, slot_start, reservation_id FROM occupied_slots WHERE reservation_id = ? ORDER BY slot_start'
+        );
+        $slotQuery->execute([$reservationId]);
+        $beforeSlots = $slotQuery->fetchAll();
+        $this->assertEqual(count($beforeSlots), 6);
+
         $new = [...$this->visit, 'start_at' => '2026-11-25T21:00:00+03:00'];
         $this->post([...$this->payload, ...$new], BookingService::uuid4());
         $failed = $this->call('PUT', $loc . '/visit', $new, [], ['authorization' => 'Bearer ' . $this->guestKey]);
         $this->assertEqual($failed->status, 409);
+
         $current = $this->call('GET', $loc, null, [], ['authorization' => 'Bearer ' . $this->guestKey]);
-        $this->assertEqual($current->body['start_at'], $this->visit['start_at']);
+        $this->assertEqual($current->status, 200);
+        $this->assertEqual($current->body['start_at'], $beforeBooking['start_at']);
+        $this->assertEqual($current->body['end_at'], $beforeBooking['end_at']);
+        $this->assertEqual($current->body['table'], $beforeBooking['table']);
+        $this->assertEqual($current->body, $beforeBooking);
+
+        $slotQuery->execute([$reservationId]);
+        $afterSlots = $slotQuery->fetchAll();
+        $this->assertEqual($afterSlots, $beforeSlots);
         $this->assertEqual($this->post(null, BookingService::uuid4())->status, 409);
     }
 
@@ -422,15 +444,64 @@ final class TestRunner
     {
         $store1 = new SQLiteStore($this->dbPath);
         $store2 = new SQLiteStore($this->dbPath, 10);
-        $threwBusy = false;
-        $store1->transaction(true, static function () use ($store2, &$threwBusy): void {
+        $threwBusyTx = false;
+        $threwBusyInit = false;
+        $busyResponse = null;
+
+        $store1->transaction(true, function () use ($store2, &$threwBusyTx, &$threwBusyInit, &$busyResponse): void {
             try {
                 $store2->transaction(true, static function (): void {});
             } catch (StoreBusy) {
-                $threwBusy = true;
+                $threwBusyTx = true;
             }
+            try {
+                $store2->initialize();
+            } catch (StoreBusy) {
+                $threwBusyInit = true;
+            }
+            $freshApp = AppFactory::create($this->dbPath, $this->staffKey, $this->clock, 10);
+            $busyResponse = $this->call(
+                'POST',
+                '/api/reservations',
+                $this->payload,
+                [],
+                ['authorization' => 'Bearer ' . $this->guestKey],
+                $freshApp,
+            );
         });
-        $this->assertTrue($threwBusy, 'Second writer must receive StoreBusy when lock times out');
+
+        $this->assertTrue($threwBusyTx, 'Second writer must receive StoreBusy when lock times out');
+        $this->assertTrue($threwBusyInit, 'SQLiteStore::initialize must convert lock timeout into StoreBusy');
+        $this->assertTrue($busyResponse instanceof HttpResponse, 'Controller must return 503 response on lock timeout');
+        $this->assertEqual($busyResponse->status, 503);
+        $this->assertEqual($busyResponse->headers['Retry-After'] ?? '', '1');
+        $this->assertEqual($busyResponse->headers['Cache-Control'] ?? '', 'no-store');
+
+        // Also verify lock timeout during cold-start schema initialization on a brand-new database.
+        $coldPath = dirname($this->dbPath) . DIRECTORY_SEPARATOR . 'cold-locked.sqlite3';
+        $locker = (new SQLiteStore($coldPath, 10))->connect();
+        $locker->exec('BEGIN EXCLUSIVE');
+        try {
+            $coldApp = AppFactory::create($coldPath, $this->staffKey, $this->clock, 10);
+            $coldRes = $this->call(
+                'GET',
+                '/api/availability',
+                null,
+                [
+                    'start_at' => $this->visit['start_at'],
+                    'duration_minutes' => '90',
+                    'party_size' => '8',
+                ],
+                [],
+                $coldApp,
+            );
+            $this->assertEqual($coldRes->status, 503);
+            $this->assertEqual($coldRes->headers['Retry-After'] ?? '', '1');
+            $this->assertEqual($coldRes->headers['Cache-Control'] ?? '', 'no-store');
+        } finally {
+            $locker->exec('ROLLBACK');
+            $locker = null;
+        }
     }
 
     public function test_health_and_cache_control_headers(): void
@@ -438,6 +509,7 @@ final class TestRunner
         $health = $this->call('GET', '/health');
         $this->assertEqual($health->status, 200);
         $this->assertEqual($health->body, ['status' => 'ok']);
+        $this->assertEqual($health->headers['Cache-Control'] ?? '', 'no-store');
         $avail = $this->call('GET', '/api/availability', null, [
             'start_at' => $this->visit['start_at'],
             'duration_minutes' => '90',

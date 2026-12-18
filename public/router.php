@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 require_once dirname(__DIR__) . DIRECTORY_SEPARATOR . 'src' . DIRECTORY_SEPARATOR . 'autoload.php';
 
+use App\Domain\StoreBusy;
 use App\Presentation\AppFactory;
 use App\Presentation\HttpRequest;
+use App\Presentation\HttpResponse;
 
 $request = HttpRequest::fromGlobals();
 $path = parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH);
@@ -49,5 +51,13 @@ if ($request->method === 'GET' && isset($pages[$path])) {
 }
 
 // API & health endpoints
-$controller = AppFactory::create();
-$controller->handle($request)->send();
+try {
+    $controller = AppFactory::create();
+    $controller->handle($request)->send();
+} catch (StoreBusy $exc) {
+    HttpResponse::json(
+        503,
+        ['detail' => $exc->getMessage()],
+        ['Retry-After' => '1', 'Cache-Control' => 'no-store'],
+    )->send();
+}
